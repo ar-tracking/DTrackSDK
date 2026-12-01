@@ -1,8 +1,8 @@
-/* DTrackData: C++ source file
+/* DTrackSDK in C++: DTrackData.cpp
  *
- * DTrackSDK: data helper routines.
+ * Data helper routines.
  *
- * Copyright 2020-2021, Advanced Realtime Tracking GmbH & Co. KG
+ * Copyright 2020-2026 Advanced Realtime Tracking GmbH & Co. KG
  * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -29,6 +29,7 @@
  */
 
 #include <cmath>
+#include <limits>
 
 #include "DTrackDataTypes.hpp"
 
@@ -99,6 +100,67 @@ DTrackQuaternion rot2quat( const double rot[ 9 ] )
 	}
 
 	return quat;
+}
+
+
+/*
+ * Helper to convert a quaternion into a rotation matrix.
+ */
+void quat2rot( const DTrackQuaternion& quat, double rot[ 9 ] )
+{
+	const double tx = 2 * quat.x;
+	const double ty = 2 * quat.y;
+	const double tz = 2 * quat.z;
+	const double twx = quat.w * tx;
+	const double twy = quat.w * ty;
+	const double twz = quat.w * tz;
+	const double txx = quat.x * tx;
+	const double txy = quat.x * ty;
+	const double txz = quat.x * tz;
+	const double tyy = quat.y * ty;
+	const double tyz = quat.y * tz;
+	const double tzz = quat.z * tz;
+
+	rot[ 0 ] = 1.0 - ( tyy + tzz );
+	rot[ 1 ] = txy + twz;
+	rot[ 2 ] = txz - twy;
+	rot[ 3 ] = txy - twz;
+	rot[ 4 ] = 1.0 - ( txx + tzz );
+	rot[ 5 ] = tyz + twx;
+	rot[ 6 ] = txz + twy;
+	rot[ 7 ] = tyz - twx;
+	rot[ 8 ] = 1.0 - ( txx + tyy );
+}
+
+
+/*
+ * Helper to convert a rotation matrix into rotation angles (in ART convention).
+ */
+DTrackAngles rot2ang( const double rot[ 9 ] )
+{
+	DTrackAngles ang;
+
+	const double r0 = rot [ 0 ];
+	const double r3 = rot [ 3 ];
+	const double r7 = rot [ 7 ];
+	const double r8 = rot [ 8 ];
+	const double eps = std::numeric_limits< double >::epsilon();
+
+	if ( ( ( std::fabs( r7 ) < eps ) && ( std::fabs( r8 ) < eps ) ) ||
+	     ( ( std::fabs( r3 ) < eps ) && ( std::fabs( r0 ) < eps ) ) )
+	{
+		ang.rx = std::atan2( rot[ 5 ], rot[ 4 ] );
+		ang.ry = std::asin( rot[ 6 ] );
+		ang.rz = 0.0;
+	}
+	else
+	{
+		ang.rx = std::atan2( -r7, r8 );
+		ang.ry = std::asin( rot[ 6 ] );
+		ang.rz = std::atan2( -r3, r0 );
+	}
+
+	return ang;
 }
 
 

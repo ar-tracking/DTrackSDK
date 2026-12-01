@@ -2,7 +2,7 @@
  *
  * Functions to process DTrack UDP packets (ASCII protocol).
  *
- * Copyright (c) 2013-2023 Advanced Realtime Tracking GmbH & Co. KG
+ * Copyright (c) 2013-2026 Advanced Realtime Tracking GmbH & Co. KG
  * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -29,7 +29,7 @@
  * 
  * Purpose:
  *  - DTrack network protocol according to:
- *    'DTrack2 User Manual, Technical Appendix' or 'DTRACK3 Programmer's Guide'
+ *    'DTrack2 User Manual, Technical Appendix' or 'DTRACK3/4 Programmer's Guide'
  */
 
 #ifndef _ART_DTRACKSDK_PARSER_HPP_
@@ -143,6 +143,27 @@ public:
 	 * @return       Id-th standard body data; NULL in case of error
 	 */
 	const DTrackBody* getBody( int id ) const;
+
+	/**
+	 * \brief Get number of tracked multiple targets of a standard body.
+	 *
+	 * Refers to last received frame.
+	 *
+	 * @param[in] id Id, range 0 ..
+	 * @return       Number of tracked multiple targets
+	 */
+	int getNumBodyMultiple( int id ) const;
+
+	/**
+	 * \brief Get data of a multiple target of a standard body.
+	 *
+	 * Refers to last received frame.
+	 *
+	 * @param[in] id    Id of standard body, range 0 ..
+	 * @param[in] index Index of multiple target, range 0 ..
+	 * @return          Data of Index-th multiple target of Id-th standard body; NULL in case of error
+	 */
+	const DTrackBodyMultiple* getBodyMultiple( int id, int index ) const;
 
 	/**
 	 * \brief Get number of calibrated Flysticks.
@@ -346,7 +367,17 @@ private:
 	 * @param[in,out] line Line of '6d' data in one tracking data packet
 	 * @return             Parsing succeeded?
 	 */
-	bool parseLine_6d( char **line );
+	bool parseLine_6d( char** line );
+
+	/**
+	 * \brief Parses a single line of standard body data (with multiple targets) in one tracking data packet.
+	 *
+	 * Updates internal data structures.
+	 *
+	 * @param[in,out] line Line of '6d2' data in one tracking data packet
+	 * @return             Parsing succeeded?
+	 */
+	bool parseLine_6d2( char** line );
 
 	/**
 	 * \brief Parses a single line of 6d covariance data in one tracking data packet.
@@ -356,7 +387,17 @@ private:
 	 * @param[in,out] line Line of '6dcov' data in one tracking data packet
 	 * @return             Parsing succeeded?
 	 */
-	bool parseLine_6dcov( char **line );
+	bool parseLine_6dcov( char** line );
+
+	/**
+	 * \brief Parses a single line of 6d covariance data (with multiple targets) in one tracking data packet.
+	 *
+	 * Updates internal data structures.
+	 *
+	 * @param[in,out] line Line of '6d2cov' data in one tracking data packet
+	 * @return             Parsing succeeded?
+	 */
+	bool parseLine_6d2cov( char** line );
 
 	/**
 	 * \brief Parses a single line of Flystick data (older format) data in one tracking data packet.
@@ -476,8 +517,24 @@ private:
 	unsigned int act_timestamp_usec;                  //!< Timestamp since Unix epoch, microseconds
 	unsigned int act_latency_usec;                    //!< Latency of current frame (0, if not available)
 
+	struct InternalBody
+	{
+		void reset( int id )  // Reset tracking status
+		{
+			body.id = id;
+			body.idMultiple = 0;
+			body.quality = -1.0;
+			numMultiple = 0;
+		}
+
+		DTrackBodyMultiple body;  // Standard body data (format without multiple targets)
+
+		int numMultiple;  // Number of multiple targets
+		std::vector< DTrackBodyMultiple > bodyMultiple;  // Standard body data (format with multiple targets)
+	};
+
 	int act_num_body;                                 //!< Number of calibrated standard bodies (as far as known)
-	std::vector< DTrackBody > act_body;               //!< Array containing standard body data
+	std::vector< InternalBody > act_body;             //!< Array containing standard body data
 	int act_num_flystick;                             //!< Number of calibrated Flysticks
 	std::vector< DTrackFlyStick > act_flystick;       //!< Array containing Flystick data
 	int act_num_meatool;                              //!< Number of calibrated Measurement Tools

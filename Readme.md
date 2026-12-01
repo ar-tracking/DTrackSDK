@@ -53,6 +53,7 @@ file | description
 `example_listening.cpp` 			| sample for pure listening
 `example_listening_multicast.cpp` 	| sample for pure multicast listening
 `example_communicating.cpp` 		| sample to control a DTrack2/DTRACK3 Controller or DTRACK4 PC
+`example_multiple_targets.cpp`	| sample using multiple targets of standard bodies
 `example_fingertracking.cpp` 		| ART FINGERTRACKING sample
 `example_tactile_flystick.cpp` 		| sample using a Flystick to control a tactile FINGERTRACKING device
 `example_flystick_feedback.cpp` 	| sample to control a Flystick with feedback
@@ -155,16 +156,12 @@ Advanced Realtime Tracking GmbH & Co. KG
 https://ar-tracking.com/en
 
 
-
-
 ----------------------------------------------
 [1]: https://ar-tracking.com/en
 [2]: https://github.com/pybind/pybind11/releases
 [3]: doc/programmers_guide.md
-[4]: examples
+[4]: examples/
 [5]: https://pandoc.org/installing.html
 [6]: https://miktex.org/download
 [7]: https://www.doxygen.nl/download.html
-
-
 

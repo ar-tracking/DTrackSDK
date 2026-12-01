@@ -7,6 +7,7 @@ set( sources
 	 example_tactile_flystick
 	 example_universal
 	 example_flystick_feedback
+	 example_multiple_targets
 	 DTrackCLI )
 
 set( headers SampleMath.h )

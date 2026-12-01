@@ -38,6 +38,7 @@ example_universal.cpp| sample using the universal constructor for all modes
 example_listening.cpp| sample for pure listening
 example_listening_multicast.cpp| sample for pure multicast listening
 example_communicating.cpp| sample to control a DTrack2/DTRACK3 Controller or DTRACK4 PC
+example_multiple_targets.cpp| sample using multiple targets of standard bodies
 example_fingertracking.cpp| ART FINGERTRACKING sample
 example_tactile_flystick.cpp| sample using a Flystick to control a tactile FINGERTRACKING device
 example_flystick_feedback.cpp| sample to control a Flystick with feedback
@@ -178,7 +179,7 @@ b) __Upgrade an existing project developed with legacy DTrack SDK versions:__
 
 ## 2.1 Build examples with CMake (Windows/Linux)
 
-Clone the DTrackSDK repository from [`ar-tracking/DTrackSDK`](https://github.com/ar-tracking/DTrackSDK), or extract the contents of DTrackSDK_v2.10.0.zip if available.
+Clone the DTrackSDK repository from [`ar-tracking/DTrackSDK`](https://github.com/ar-tracking/DTrackSDK), or extract the contents of DTrackSDK_v2.XX.YY.zip if available.
 Enter the corresponding DTrackSDK project root directory in your Windows console / Linux terminal and build the examples with the following commands:
 
 ```
@@ -187,16 +188,16 @@ $ cmake .. -DDTRACKSDK_BUILD_LIBRARY=OFF -DDTRACKSDK_BUILD_EXAMPLES=ON
 $ cmake --build .
 ```
 
-## 2.1 Build examples on Windows (no CMake)
+## 2.2 Build examples on Windows (no CMake)
 
 ### Used in this example
 - Windows 10 64-bit
 - Visual Studio 2022
-- DTrackSDK_v2.10.0.zip
+- DTrackSDK_v2.XX.YY.zip
 
 ### How to build an example
 1. Create an empty project
-2. Copy following files from “DTrackSDK_v2.10.0.zip” to your project folder
+2. Copy following files from “DTrackSDK_v2.XX.YY.zip” to your project folder
     - a) complete “include” folder
     - b) complete “src/lib” folder
     - c) “examples/example_universal.cpp”
@@ -216,16 +217,16 @@ $ cmake --build .
 The other examples can be built similarly.
 
 
-## 2.2 Build examples on Linux (no CMake)
+## 2.3 Build examples on Linux (no CMake)
 ### Used in this example
 -  Ubuntu 24.04
 -  GNU Compiler Collection g++ 13.3
--  DTrackSDK_v2.10.0.zip
+-  DTrackSDK_v2.XX.YY.zip
 
 
 ### How to build an example
-1. Unzip DTrackSDK_v2.10.0.zip
-2. Copy following files from “DTrackSDK_v2.10.0/” to your project folder
+1. Unzip DTrackSDK_v2.XX.YY.zip
+2. Copy following files from “DTrackSDK_v2.XX.YY/” to your project folder
     - a) complete “include” folder
     - b) complete “src/lib” folder
     - c) “examples/example_universal.cpp”
@@ -253,9 +254,7 @@ The other examples can be built similarly.
 The other examples can be used similarly.
 
 
-
-\newpage
-
+<div style="page-break-after: always"></div>
 
 ## Trademarks
 The following overview shows the registered trademarks of Advanced Realtime Tracking GmbH & Co. KG:
@@ -272,13 +271,13 @@ The following overview shows the registered trademarks of Advanced Realtime Trac
 
 Microsoft® and Windows® are trademarks registered in the United States and other countries by the Microsoft Corporation.
 
-The company names and product names written in this manual are trademarks or registered trademarks of the respective companies
+The company names and product names written in this manual are trademarks or registered trademarks of the respective companies.
 
 ![](rsc/empty-30.png)
 ![](rsc/empty-30.png)
 
-\newpage
 
+<div style="page-break-after: always"></div>
 
 |![](rsc/logo-white.png)|
 |:-:|

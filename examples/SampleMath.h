@@ -2,7 +2,7 @@
  *
  * Minimum math classes; to be replaced by your favourite library.
  *
- * Copyright (c) 2022 Advanced Realtime Tracking GmbH & Co. KG
+ * Copyright (c) 2022-2026 Advanced Realtime Tracking GmbH & Co. KG
  * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -75,7 +75,7 @@ public:
 		return tmploc;
 	}
 
-	friend SampleRot;
+	friend class SampleRot;
 
 private:
 

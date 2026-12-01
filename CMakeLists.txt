@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.18)
 project(DTrackSDK LANGUAGES CXX C)
 
 # This version setting does not affect DTrackSDKVersion.hpp
-set( DTRACKSDK_VERSION 2.10.0)
+set( DTRACKSDK_VERSION 2.11.0)
 
 # Options
 set(DTRACKSDK_LIBRARY_TYPE SHARED)

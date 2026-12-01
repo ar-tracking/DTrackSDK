@@ -2,7 +2,7 @@
  *
  * Functions to process DTrack UDP packets (ASCII protocol).
  *
- * Copyright (c) 2013-2024 Advanced Realtime Tracking GmbH & Co. KG
+ * Copyright (c) 2013-2026 Advanced Realtime Tracking GmbH & Co. KG
  * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -29,7 +29,7 @@
  * 
  * Purpose:
  *  - DTrack network protocol according to:
- *    'DTrack2 User Manual, Technical Appendix' or 'DTRACK3 Programmer's Guide'
+ *    'DTrack2 User Manual, Technical Appendix' or 'DTRACK3/4 Programmer's Guide'
  */
 
 #include "DTrackParser.hpp"
@@ -101,6 +101,12 @@ void DTrackParser::startFrame()
 
 	loc_num_bodycal = loc_num_handcal = -1;  // i.e. not available
 	loc_num_flystick1 = loc_num_meatool1 = 0;
+
+	// disable all existing standard body data
+	for ( int i = 0; i < act_num_body; ++i )
+	{
+		act_body[ i ].reset( i );
+	}
 }
 
 
@@ -109,22 +115,27 @@ void DTrackParser::startFrame()
  */
 void DTrackParser::endFrame()
 {
-	int j, n;
-	
+	int j;
+
 	// set number of calibrated standard bodies, if necessary:
 	if (loc_num_bodycal >= 0) {	// '6dcal' information was available
-		n = loc_num_bodycal - loc_num_flystick1 - loc_num_meatool1;
-		if (n > act_num_body) {  // adjust length of vector
-			act_body.resize(n);
-			for (j=act_num_body; j<n; j++) {
-				memset(&act_body[j], 0, sizeof(DTrack_Body_Type_d));
-				act_body[j].id = j;
-				act_body[j].quality = -1;
+		int n = loc_num_bodycal - loc_num_flystick1 - loc_num_meatool1;
+
+		if ( n != act_num_body )  // adjust length of vector
+		{
+			if ( n > act_num_body )
+			{
+				act_body.resize( n );
+				for ( int i = act_num_body; i < n; ++i )
+				{
+					memset( &act_body[ i ].body, 0, sizeof( DTrackBodyMultiple ) );
+					act_body[ i ].reset( i );
+				}
 			}
+			act_num_body = n;
 		}
-		act_num_body = n;
 	}
-	
+
 	// set number of calibrated Fingertracking hands, if necessary:
 	if (loc_num_handcal >= 0) {  // 'glcal' information was available
 		if (loc_num_handcal > act_num_hand) {  // adjust length of vector
@@ -176,17 +187,33 @@ bool DTrackParser::parseLine(char **line)
 	}
 
 	// line of standard body data:
-	if (!strncmp(*line, "6d ", 3)) {
+	if  ( strncmp( *line, "6d ", 3 ) == 0 )
+	{
 		*line += 3;
-		return parseLine_6d(line);
+		return parseLine_6d( line );
+	}
+
+	// line of standard body data (with multiple targets):
+	if ( strncmp( *line, "6d2 ", 4 ) == 0 )
+	{
+		*line += 4;
+		return parseLine_6d2( line );
 	}
 
 	// line of 6d covariance data:
-	if (!strncmp(*line, "6dcov ", 6)) {
+	if ( strncmp( *line, "6dcov ", 6 ) == 0 )
+	{
 		*line += 6;
-		return parseLine_6dcov(line);
+		return parseLine_6dcov( line );
 	}
-	
+
+	// line of 6d covariance data (with multiple targets):
+	if ( strncmp( *line, "6d2cov ", 7 ) == 0 )
+	{
+		*line += 7;
+		return parseLine_6d2cov( line );
+	}
+
 	// line of Flystick data (older format):
 	if (!strncmp(*line, "6df ", 4)) {
 		*line += 4;
@@ -333,17 +360,10 @@ bool DTrackParser::parseLine_6dcal( char **line )
 /*
  * Parses a single line of standard body data in one tracking data packet.
  */
-bool DTrackParser::parseLine_6d(char **line)
+bool DTrackParser::parseLine_6d( char** line )
 {
-	int i, j, n, id;
+	int i, n, id;
 	double d;
-	
-	// disable all existing data
-	for (i=0; i<act_num_body; i++) {
-		memset(&act_body[i], 0, sizeof(DTrack_Body_Type_d));
-		act_body[i].id = i;
-		act_body[i].quality = -1;
-	}
 
 	// get number of standard bodies (in line)
 	*line = string_get_i( *line, &n );
@@ -357,26 +377,118 @@ bool DTrackParser::parseLine_6d(char **line)
 			return false;
 
 		// adjust length of vector
-		if (id >= act_num_body) {
-			act_body.resize(id + 1);
-			for (j = act_num_body; j<=id; j++) {
-				memset(&act_body[j], 0, sizeof(DTrack_Body_Type_d));
-				act_body[j].id = j;
-				act_body[j].quality = -1;
+		if ( id >= act_num_body )
+		{
+			act_body.resize( id + 1 );
+			for ( int j = act_num_body; j <= id; ++j )
+			{
+				memset( &act_body[ j ].body, 0, sizeof( DTrackBodyMultiple ) );
+				act_body[ j ].reset( j );
 			}
 			act_num_body = id + 1;
 		}
-		act_body[id].id = id;
-		act_body[id].quality = d;
 
-		*line = string_get_block( *line, "ddd", NULL, NULL, act_body[ id ].loc );
+		act_body[ id ].body.quality = d;
+
+		*line = string_get_block( *line, "ddd", NULL, NULL, act_body[ id ].body.loc );
 		if ( *line == NULL )
 			return false;
 
-		*line = string_get_block( *line, "ddddddddd", NULL, NULL, act_body[ id ].rot );
+		*line = string_get_block( *line, "ddddddddd", NULL, NULL, act_body[ id ].body.rot );
 		if ( *line == NULL )
 			return false;
 	}
+
+	return true;
+}
+
+
+/*
+ * Parses a single line of standard body data (with multiple targets) in one tracking data packet.
+ */
+bool DTrackParser::parseLine_6d2( char** line )
+{
+	int n;
+
+	// get number of calibrated standard bodies (in line)
+	*line = string_get_i( *line, &n );
+	if ( *line == NULL )
+		return false;
+
+	// adjust length of vector
+	if ( n != act_num_body )
+	{
+		if ( n > act_num_body )
+		{
+			act_body.resize( n );
+			for ( int j = act_num_body; j < n; ++j )
+			{
+				memset( &act_body[ j ].body, 0, sizeof( DTrackBodyMultiple ) );
+				act_body[ j ].reset( j );
+			}
+		}
+		act_num_body = n;
+	}
+
+	// get number of following standard body data (in line)
+	*line = string_get_i( *line, &n );
+	if ( *line == NULL )
+		return false;
+
+	// get data of standard bodies
+	for ( int i = 0; i < n; ++i )
+	{
+		int iarr[ 2 ];
+		double d;
+		*line = string_get_block( *line, "iid", iarr, NULL, &d );
+		if ( *line == NULL )
+			return false;
+
+		int id = iarr[ 0 ];
+		int idMultiple = iarr[ 1 ];
+		InternalBody& internalBody = act_body[ id ];
+
+		int ind = -1;
+		for ( int j = 0; j < internalBody.numMultiple; ++j )
+		{
+			if ( internalBody.bodyMultiple[ j ].idMultiple == idMultiple )
+			{
+				ind = j;
+				break;
+			}
+		}
+
+		if ( ind < 0 )
+		{
+			if ( internalBody.numMultiple >= ( int )internalBody.bodyMultiple.size() )
+			{
+				internalBody.bodyMultiple.resize( internalBody.numMultiple + 1 );
+				memset( &internalBody.bodyMultiple.back(), 0, sizeof( DTrackBodyMultiple ) );
+			}
+
+			ind = internalBody.numMultiple;
+			internalBody.numMultiple++;
+		}
+
+		DTrackBodyMultiple& body = internalBody.bodyMultiple[ ind ];
+
+		body.id = id;
+		body.idMultiple = idMultiple;
+		body.quality = d;
+
+		*line = string_get_block( *line, "ddd", NULL, NULL, body.loc );
+		if ( *line == NULL )
+			return false;
+
+		double farr[ 4 ];
+		*line = string_get_block( *line, "dddd", NULL, NULL, farr );
+		if ( *line == NULL )
+			return false;
+
+		DTrackQuaternion quat( farr[ 0 ], farr[ 1 ], farr[ 2 ], farr[ 3 ] );
+		quat2rot( quat, body.rot );
+	}
+
 	return true;
 }
 
@@ -384,7 +496,7 @@ bool DTrackParser::parseLine_6d(char **line)
 /*
  * Parses a single line of 6d covariance data in one tracking data packet.
  */
-bool DTrackParser::parseLine_6dcov(char **line)
+bool DTrackParser::parseLine_6dcov( char** line )
 {
 	int n, id;
 	double cov_reduced[21];
@@ -402,15 +514,109 @@ bool DTrackParser::parseLine_6dcov(char **line)
 		if ( *line == NULL )
 			return false;
 
+		// adjust length of vector
+		if ( id >= act_num_body )
+		{
+			act_body.resize( id + 1 );
+			for ( int j = act_num_body; j <= id; ++j )
+			{
+				memset( &act_body[ j ].body, 0, sizeof( DTrackBodyMultiple ) );
+				act_body[ j ].reset( j );
+			}
+			act_num_body = id + 1;
+		}
+
 		for ( int j = 0; j < 3; j++ )
-			act_body[ id ].covref[ j ] = covref[ j ];
+			act_body[ id ].body.covref[ j ] = covref[ j ];
 
 		*line = string_get_block( *line, "ddddddddddddddddddddd", NULL, NULL, cov_reduced );
 		if ( *line == NULL )
 			return false;
 
-		reduced_to_full_cov( act_body[id].cov, cov_reduced, 6 );
+		reduced_to_full_cov( act_body[ id ].body.cov, cov_reduced, 6 );
 	}
+
+	return true;
+}
+
+
+/*
+ * Parses a single line of 6d covariance data (with multiple targets) in one tracking data packet.
+ */
+bool DTrackParser::parseLine_6d2cov( char** line )
+{
+	int n;
+
+	// get number of following covariance data (in line)
+	*line = string_get_i( *line, &n );
+	if ( *line == NULL )
+		return false;
+
+	// get covariance data
+	for ( int i = 0; i < n; ++i )
+	{
+		int iarr[ 2 ];
+		double covref[ 3 ];
+		*line = string_get_block( *line, "iiddd", iarr, NULL, covref );
+		if ( *line == NULL )
+			return false;
+
+		int id = iarr[ 0 ];
+		int idMultiple = iarr[ 1 ];
+
+		// adjust length of vector
+		if ( id >= act_num_body )
+		{
+			act_body.resize( id + 1 );
+			for ( int j = act_num_body; j <= id; ++j )
+			{
+				memset( &act_body[ j ].body, 0, sizeof( DTrackBodyMultiple ) );
+				act_body[ j ].reset( j );
+			}
+			act_num_body = id + 1;
+		}
+
+		InternalBody& internalBody = act_body[ id ];
+
+		int ind = -1;
+		for ( int j = 0; j < internalBody.numMultiple; ++j )
+		{
+			if ( internalBody.bodyMultiple[ j ].idMultiple == idMultiple )
+			{
+				ind = j;
+				break;
+			}
+		}
+
+		if ( ind < 0 )
+		{
+			if ( internalBody.numMultiple >= ( int )internalBody.bodyMultiple.size() )
+			{
+				internalBody.bodyMultiple.resize( internalBody.numMultiple + 1 );
+				memset( &internalBody.bodyMultiple.back(), 0, sizeof( DTrackBodyMultiple ) );
+				internalBody.bodyMultiple.back().quality = -1.0;
+			}
+
+			ind = internalBody.numMultiple;
+			internalBody.numMultiple++;
+		}
+
+		DTrackBodyMultiple& body = internalBody.bodyMultiple[ ind ];
+
+		body.id = id;
+		body.idMultiple = idMultiple;
+
+		for ( int j = 0; j < 3; ++j )
+			body.covref[ j ] = covref[ j ];
+
+		double cov_reduced[ 21 ];
+		*line = string_get_block( *line, "ddddddddddddddddddddd", NULL, NULL, cov_reduced );
+		if ( *line == NULL )
+			return false;
+
+		reduced_to_full_cov( body.cov, cov_reduced, 6 );
+	}
+
 	return true;
 }
 
@@ -1126,8 +1332,67 @@ int DTrackParser::getNumBody() const
  */
 const DTrackBody* DTrackParser::getBody( int id ) const
 {
-	if ((id >= 0) && (id < act_num_body))
-		return &act_body.at(id);
+	if ( ( id >= 0 ) && ( id < act_num_body ) )
+	{
+		if ( act_body.at( id ).numMultiple > 0 )
+		{
+			return &act_body.at( id ).bodyMultiple.at( 0 );
+		}
+		else
+		{
+			return &act_body.at( id ).body;
+		}
+	}
+
+	return NULL;
+}
+
+
+/*
+ * Get number of tracked multiple targets of a standard body.
+ */
+int DTrackParser::getNumBodyMultiple( int id ) const
+{
+	if ( ( id >= 0 ) && ( id < act_num_body ) )
+	{
+		int nm = act_body.at( id ).numMultiple;
+
+		if ( nm == 0 )
+		{
+			if ( act_body.at( id ).body.isTracked() )
+				return 1;
+
+			return 0;
+		}
+
+		return nm;
+	}
+
+	return 0;
+}
+
+
+/*
+ * Get data of a multiple target of a standard body.
+ */
+const DTrackBodyMultiple* DTrackParser::getBodyMultiple( int id, int index ) const
+{
+	if ( ( id >= 0 ) && ( id < act_num_body ) )
+	{
+		int nm = act_body.at( id ).numMultiple;
+
+		if ( nm == 0 )
+		{
+			if ( ( index == 0 ) && act_body.at( id ).body.isTracked() )
+				return &act_body.at( id ).body;
+
+			return NULL;
+		}
+
+		if ( ( index >= 0 ) && ( index < nm ) )
+			return &act_body.at( id ).bodyMultiple.at( index );
+	}
+
 	return NULL;
 }
 

@@ -1,6 +1,6 @@
-/* DTrackSDK in C++: DTrackParse.hpp
+/* DTrackSDK in C++: DTrackSDKVersion.hpp
  *
- * Functions for parsing ASCII data.
+ * Current version numbers of DTrackSDK.
  *
  * Copyright (c) 2026 Advanced Realtime Tracking GmbH & Co. KG
  * 
@@ -28,10 +28,8 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-
-
-#define DTRACKSDK_MAJOR_VERSION 2
-#define DTRACKSDK_MINOR_VERSION 10
-#define DTRACKSDK_PATCH_VERSION 0
-#define DTRACKSDK_VERSION "2.10.0"
+#define DTRACKSDK_MAJOR_VERSION  2
+#define DTRACKSDK_MINOR_VERSION  11
+#define DTRACKSDK_PATCH_VERSION  0
+#define DTRACKSDK_VERSION        "2.11.0"
 

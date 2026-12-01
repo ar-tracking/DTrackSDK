@@ -2,7 +2,7 @@
  *
  * Data type definitions.
  *
- * Copyright (c) 2007-2023 Advanced Realtime Tracking GmbH & Co. KG
+ * Copyright (c) 2007-2026 Advanced Realtime Tracking GmbH & Co. KG
  * 
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -40,6 +40,14 @@ namespace DTrackSDK_Datatypes {
  */
 struct DTrackQuaternion
 {
+	DTrackQuaternion()
+	: w( 1.0 ), x( 0.0 ), y( 0.0 ), z( 0.0 )
+	{}
+
+	DTrackQuaternion( double _w, double _x, double _y, double _z )
+	: w( _w ), x( _x ), y( _y ), z( _z )
+	{}
+
 	double w;  //!< Quaternion component w
 	double x;  //!< Quaternion component x
 	double y;  //!< Quaternion component y
@@ -53,6 +61,32 @@ struct DTrackQuaternion
  * @return        Quaternion
  */
 DTrackQuaternion rot2quat( const double rot[ 9 ] );
+
+/**
+ * \brief Helper to convert a quaternion into a rotation matrix.
+ *
+ * @param[in] quat Quaternion
+ * @param[out] rot Rotation matrix (column-wise)
+ */
+void quat2rot( const DTrackQuaternion& quat, double rot[ 9 ] );
+
+/**
+ * \brief Rotation angles in [rad] (in ART convention).
+ */
+struct DTrackAngles
+{
+	double rx;  //!< Angle component rx
+	double ry;  //!< Angle component ry
+	double rz;  //!< Angle component rz
+};
+
+/**
+ * \brief Helper to convert a rotation matrix into rotation angles (in ART convention).
+ *
+ * @param[in] rot Rotation matrix (column-wise)
+ * @return        Rotation angles
+ */
+DTrackAngles rot2ang( const double rot[ 9 ] );
 
 // -----------------------------------------------------------------------------------------------------
 
@@ -97,9 +131,25 @@ struct DTrackBody
 	 */
 	DTrackQuaternion getQuaternion() const
 	{ return rot2quat( rot ); }
+
+	/**
+	 * \brief Returns rotation as angles.
+	 *
+	 * @return Rotation angles
+	 */
+	DTrackAngles getAngles() const
+	{ return rot2ang( rot ); }
 };
 
 typedef DTrackBody DTrack_Body_Type_d;  //!< Alias for DTrackBody. DEPRECATED.
+
+/**
+ * \brief Standard body data of multiple target (6DOF).
+ */
+struct DTrackBodyMultiple : DTrackBody
+{
+	int idMultiple;      //!< additional ID number of multiple target (starting with 0)
+};
 
 // -----------------------------------------------------------------------------------------------------
 
@@ -129,6 +179,14 @@ struct DTrackInertial
 	 */
 	DTrackQuaternion getQuaternion() const
 	{ return rot2quat( rot ); }
+
+	/**
+	 * \brief Returns rotation as angles.
+	 *
+	 * @return Rotation angles
+	 */
+	DTrackAngles getAngles() const
+	{ return rot2ang( rot ); }
 };
 
 typedef DTrackInertial DTrack_Inertial_Type_d;  //!< Alias for DTrackInertial. DEPRECATED.
@@ -169,6 +227,14 @@ struct DTrackFlyStick
 	 */
 	DTrackQuaternion getQuaternion() const
 	{ return rot2quat( rot ); }
+
+	/**
+	 * \brief Returns rotation as angles.
+	 *
+	 * @return Rotation angles
+	 */
+	DTrackAngles getAngles() const
+	{ return rot2ang( rot ); }
 };
 
 typedef DTrackFlyStick DTrack_FlyStick_Type_d;  //!< Alias for DTrackFlyStick. DEPRECATED.
@@ -208,6 +274,14 @@ struct DTrackMeaTool
 	 */
 	DTrackQuaternion getQuaternion() const
 	{ return rot2quat( rot ); }
+
+	/**
+	 * \brief Returns rotation as angles.
+	 *
+	 * @return Rotation angles
+	 */
+	DTrackAngles getAngles() const
+	{ return rot2ang( rot ); }
 };
 
 typedef DTrackMeaTool DTrack_MeaTool_Type_d;  //!< Alias for DTrackMeaTool. DEPRECATED.
@@ -239,6 +313,14 @@ struct DTrackMeaRef
 	 */
 	DTrackQuaternion getQuaternion() const
 	{ return rot2quat( rot ); }
+
+	/**
+	 * \brief Returns rotation as angles.
+	 *
+	 * @return Rotation angles
+	 */
+	DTrackAngles getAngles() const
+	{ return rot2ang( rot ); }
 };
 
 typedef DTrackMeaRef DTrack_MeaRef_Type_d;  //!< Alias for DTrackMeaRef. DEPRECATED.
@@ -276,6 +358,14 @@ struct DTrackHand
 	{ return rot2quat( rot ); }
 
 	/**
+	 * \brief Returns rotation as angles.
+	 *
+	 * @return Rotation angles
+	 */
+	DTrackAngles getAngles() const
+	{ return rot2ang( rot ); }
+
+	/**
 	 * \brief A.R.T. FINGERTRACKING finger data.
 	 */
 	struct DTrackFinger
@@ -293,6 +383,14 @@ struct DTrackHand
 		 */
 		DTrackQuaternion getQuaternion() const
 		{ return rot2quat( rot ); }
+
+		/**
+		 * \brief Returns rotation as angles.
+		 *
+		 * @return Rotation angles
+		 */
+		DTrackAngles getAngles() const
+		{ return rot2ang( rot ); }
 	} finger[ DTRACKSDK_HAND_MAX_FINGER ];  //!< Finger data (order: thumb, index finger, middle finger, ...)
 };
 
@@ -346,6 +444,14 @@ struct DTrackHuman
 		 */
 		DTrackQuaternion getQuaternion() const
 		{ return rot2quat( rot ); }
+
+		/**
+		 * \brief Returns rotation as angles.
+		 *
+		 * @return Rotation angles
+		 */
+		DTrackAngles getAngles() const
+		{ return rot2ang( rot ); }
 	} joint[ DTRACKSDK_HUMAN_MAX_JOINTS ];  //!< Joint data
 };
 
